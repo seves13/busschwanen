@@ -151,6 +151,19 @@ function zeroPad(num) {
 }
 
 var WOCHENTAGE_KURZ = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+ 
+  // --- KVV ANRUFLINIENTAXI (ALT) & QR-CODE ---
+var KVV_URL = "https://www.kvv.de/fahrplan/fahrplanauskunft.html";
+var KVV_QR_IMAGE = "https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=0&data=" + encodeURIComponent(KVV_URL);
+
+var ALT_SLIDES = [
+    {
+        titel: "Heute keine weiteren Abfahrten mehr",
+        text: "Bitte nutzen Sie das Anruf-Linien-Taxi (ALT). Alle Infos unter kvv.de oder in der KVV.mobil App."
+    }
+];
+
+var altSlideTick = 0;
 
 // --- LAUFWEGE A–P UND X ---
 var VIA_LW_A = "Sommerfeldstraße – Scherzheim Blume – Helmlingen Ratz – Molkerei – Dorfstraße – Muckenschopf – Memprechtshofen B36";
