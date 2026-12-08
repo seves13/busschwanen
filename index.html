@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Abfahrtsmonitor Lichtenau Schwanen</title>
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: Arial, Helvetica, sans-serif;
     background-color: #121212;
@@ -28,7 +28,6 @@
     display: flex; 
     align-items: center; 
   }
-  /* Abstand zwischen H-Zeichen und Text */
   .header h1 svg {
     margin-right: 12px;
     flex-shrink: 0;
@@ -40,11 +39,8 @@
     gap: 48px;
     margin-left: auto;
   }
-
   .header .date-display {
-    margin-right: 16px; /* Zusätzlicher garantierter Puffer zum Datum */
-  }
-  .header .date-display {
+    margin-right: 16px;
     font-size: 22px;
     font-weight: bold;
     color: #f0f0f0;
@@ -82,15 +78,15 @@
 
   /* Lila runder Badge nach Vorlage */
   .line-badge {
-    background-color: #8E24AA; /* Lila */
-    color: #ffffff;            /* Weiße Schrift */
+    background-color: #8E24AA;
+    color: #ffffff;
     font-weight: bold;
     display: inline-flex;
     justify-content: center;
     align-items: center;
     width: 45px;
     height: 45px;
-    border-radius: 50%;         /* Runde Form */
+    border-radius: 50%;
     text-align: center;
     font-size: 16px;
   }
@@ -100,16 +96,31 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  /* Laufschrift-Container */
   .via {
     font-size: 13px;
     color: #aaa;
     margin-top: 3px;
     white-space: nowrap;
     overflow: hidden;
+    position: relative;
   }
-  .via-page {
+  .via-track {
     display: inline-block;
-    transition: opacity 0.25s ease;
+    white-space: nowrap;
+    will-change: transform;
+  }
+  .via-track.is-scrolling {
+    animation: viaMarquee var(--marquee-duration, 15s) linear infinite;
+  }
+  .via-item {
+    display: inline-block;
+    padding-right: 60px; /* Abstand zwischen Ende und Neustart der Laufschrift */
+  }
+  @keyframes viaMarquee {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
   }
   
   /* Abfahrtszeiten in Weiß */
@@ -157,8 +168,6 @@ function zeroPad(num) {
 
 var WOCHENTAGE_KURZ = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 
-var altSlideTick = 0;
-
 // --- LAUFWEGE A–P UND X ---
 var VIA_LW_A = "Sommerfeldstraße – Scherzheim Blume – Helmlingen Ratz – Molkerei – Dorfstraße – Muckenschopf – Memprechtshofen B36";
 var VIA_LW_B = "Sommerfeldstraße";
@@ -180,61 +189,53 @@ var VIA_LW_X = ""; // Ohne Zwischenhalt
 
 // --- FERIEN- & FEIERTAGSKALENDER BADEN-WÜRTTEMBERG (bis 31.12.2027) ---
 var SCHULFERIEN_BW = [
-    // Weihnachtsferien 2026/2027 (23.12.2026 - 09.01.2027)
     { von: "2026-12-23", bis: "2027-01-09" },
-    // Gründonnerstag (25.03.2027) & Osterferien 2027 (30.03.2027 - 03.04.2027)
     { von: "2027-03-25", bis: "2027-03-25" },
     { von: "2027-03-30", bis: "2027-04-03" },
-    // Pfingstferien 2027 (18.05.2027 - 29.05.2027)
     { von: "2027-05-18", bis: "2027-05-29" },
-    // Sommerferien 2027 (29.07.2027 - 11.09.2027)
     { von: "2027-07-29", bis: "2027-09-11" },
-    // Herbstferien 2027 (02.11.2027 - 06.11.2027)
     { von: "2027-11-02", bis: "2027-11-06" },
-    // Weihnachtsferien 2027/2028 (23.12.2027 - 31.12.2027 im Betrachtungszeitraum)
     { von: "2027-12-23", bis: "2027-12-31" }
 ];
 
 var FEIERTAGE_BW = [
-    "2026-12-25", // 1. Weihnachtsfeiertag
-    "2026-12-26", // 2. Weihnachtsfeiertag
-    "2027-01-01", // Neujahr
-    "2027-01-06", // Heilige Drei Könige
-    "2027-03-26", // Karfreitag
-    "2027-03-29", // Ostermontag
-    "2027-05-01", // Tag der Arbeit
-    "2027-05-06", // Christi Himmelfahrt
-    "2027-05-17", // Pfingstmontag
-    "2027-05-27", // Fronleichnam
-    "2027-10-03", // Tag der Deutschen Einheit
-    "2027-11-01", // Allerheiligen
-    "2027-12-25", // 1. Weihnachtsfeiertag
-    "2027-12-26"  // 2. Weihnachtsfeiertag
+    "2026-12-25",
+    "2026-12-26",
+    "2027-01-01",
+    "2027-01-06",
+    "2027-03-26",
+    "2027-03-29",
+    "2027-05-01",
+    "2027-05-06",
+    "2027-05-17",
+    "2027-05-27",
+    "2027-10-03",
+    "2027-11-01",
+    "2027-12-25",
+    "2027-12-26"
 ];
 
 var timetable = [
-    // --- MONTAG BIS FREITAG ---
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "05:54", tage: "Mo-Fr" },
-    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "06:58", tage: "Mo-Fr" },
-    { line: "268", dest: "Kappelwindeck Bachschlosschule", via: VIA_LW_N, time: "07:03", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "08:05", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "08:45", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "09:45", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "10:45", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "11:45", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "12:45", tage: "Mo-Fr" },
-    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "12:50", tage: "Mo-Fr" },
-    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "13:44", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "13:45", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "14:45", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "15:45", tage: "Mo-Fr" },
-    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "16:00", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "16:45", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "17:05", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "17:45", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "18:05", tage: "Mo-Fr" },
-    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "18:45", tage: "Mo-Fr" },
-    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "19:39", tage: "Mo-Fr" },
+    // --- MONTAG BIS FREITAG (Linie 268 Richtung Bühl / Schwarzach) ---
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "04:37", tage: "Mo-Fr" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "05:27", tage: "Mo-Fr" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "05:57", tage: "Mo-Fr" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "06:25", tage: "Mo-Fr", sonder: "F2" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "06:57", tage: "Mo-Fr" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "06:59", tage: "Mo-Fr", sonder: "F2" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "07:57", tage: "Mo-Fr" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "08:47", tage: "Mo-Fr" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "09:47", tage: "Mo-Fr" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "10:47", tage: "Mo-Fr" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "11:47", tage: "Mo-Fr" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "12:47", tage: "Mo-Fr" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "13:47", tage: "Mo-Fr" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "14:47", tage: "Mo-Fr" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "15:47", tage: "Mo-Fr" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "16:47", tage: "Mo-Fr" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "17:47", tage: "Mo-Fr" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "18:47", tage: "Mo-Fr" },
+    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "19:47", tage: "Mo-Fr" },
 
     { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_A, time: "05:19", tage: "Mo-Fr" },
     { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_E, time: "05:44", tage: "Mo-Fr" },
@@ -258,14 +259,24 @@ var timetable = [
     { line: "268", dest: "Lichtenau Sommerfeldstraße", via: VIA_LW_X, time: "19:10", tage: "Mo-Fr" },
     { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "19:50", tage: "Mo-Fr" },
 
-    { line: "268s", dest: "Bühl Bahnhof ZOB", via: VIA_LW_G, time: "06:35", tage: "Mo-Fr" },
-    { line: "268s", dest: "Bühl Gymnasium", via: VIA_LW_G, time: "07:05", tage: "Mo-Fr" },
-    { line: "268s", dest: "Muckenschopf", via: VIA_LW_J, time: "11:50", tage: "Mo-Fr" },
-    { line: "268s", dest: "Muckenschopf", via: VIA_LW_D, time: "12:24", tage: "Mo-Fr" },
-    { line: "268s", dest: "Lichtenau Sommerfeldstraße", via: VIA_LW_X, time: "12:42", tage: "Mo-Fr" },
-    { line: "268s", dest: "Lichtenau Sommerfeldstraße", via: VIA_LW_X, time: "12:46", tage: "Mo-Fr" },
-    { line: "268s", dest: "Muckenschopf", via: VIA_LW_D, time: "13:34", tage: "Mo-Fr" },
-    { line: "268s", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "13:53", tage: "Mo-Fr" },
+    // Linie 268s Mo-Fr – Richtung Freistett
+    { line: "268s", dest: "Rheinbischofsheim Gymnasium", via: VIA_LW_I, time: "07:06", tage: "Mo-Fr", sonder: "F3" },
+    { line: "268s", dest: "Rheinbischofsheim Gymnasium", via: VIA_LW_I, time: "07:41", tage: "Mo-Fr", sonder: "F3" },
+    { line: "268s", dest: "Muckenschopf Abzw. Eichwaldstr.", via: VIA_LW_J, time: "11:53", tage: "Mo-Fr", sonder: "F3" },
+    { line: "268s", dest: "Freistett Busbahnhof", via: VIA_LW_K, time: "12:43", tage: "Mo-Fr", sonder: "F3" },
+    { line: "268s", dest: "Muckenschopf", via: VIA_LW_L, time: "12:52", tage: "Mo-Fr", sonder: "F3" },
+    { line: "268s", dest: "Lichtenau Sommerfeldstraße", via: VIA_LW_X, time: "13:52", tage: "Mo-Fr", sonder: "F3" },
+
+    // Linie 268s Mo-Fr – Richtung Schwarzach / Bühl
+    { line: "268s", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "06:53", tage: "Mo-Fr", sonder: "F3" },
+    { line: "268s", dest: "Bühl Gymnasium", via: VIA_LW_M, time: "06:55", tage: "Mo-Fr", sonder: "F3" },
+    { line: "268s", dest: "Kappelwindeck Bachschlosschule", via: VIA_LW_N, time: "06:57", tage: "Mo-Fr", sonder: "F3" },
+    { line: "268s", dest: "Bühl Gymnasium", via: VIA_LW_M, time: "07:35", tage: "Mo-Fr", sonder: "F3" },
+    { line: "268s", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "12:52", tage: "Mo-Fr", sonder: "F3" },
+    { line: "268s", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "13:42", tage: "Mo-Fr", sonder: "F3" },
+    { line: "268s", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "14:07", tage: "Mo-Fr", sonder: "F3_DI" },
+    { line: "268s", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "16:02", tage: "Mo-Fr", sonder: "F3" },
+    { line: "268s", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "17:07", tage: "Mo-Fr", sonder: "F3" },
 
     // Linie 230 Mo-Fr – Richtung Gewerbegebiet (Laufweg B)
     { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "05:36", tage: "Mo-Fr" },
@@ -303,20 +314,20 @@ var timetable = [
     { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "17:51", tage: "Mo-Fr" },
     { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "18:51", tage: "Mo-Fr" },
 
-    // --- SAMSTAG ---
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "06:45", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "07:40", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "08:45", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "09:45", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "10:45", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "11:45", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "12:45", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "13:45", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "14:45", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "15:45", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "16:45", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof/ZOB", via: VIA_LW_M, time: "17:45", tage: "Sa" },
-    { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "18:45", tage: "Sa" },
+    // --- SAMSTAG (Linie 268 Richtung Bühl) ---
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "06:57", tage: "Sa" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "07:57", tage: "Sa" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "08:47", tage: "Sa" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "09:47", tage: "Sa" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "10:47", tage: "Sa" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "11:47", tage: "Sa" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "12:47", tage: "Sa" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "13:47", tage: "Sa" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "14:47", tage: "Sa" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "15:47", tage: "Sa" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "16:47", tage: "Sa", sonder: "F3" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "17:47", tage: "Sa", sonder: "F3" },
+    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "18:47", tage: "Sa", sonder: "F3" },
 
     { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "06:45", tage: "Sa" },
     { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "07:50", tage: "Sa" },
@@ -373,60 +384,41 @@ function cleanVia(viaString, destString) {
     return stops.join(" – ");
 }
 
-// Zerlegt eine "über ..."-Zeile in Teilseiten, die jeweils in eine Zeile passen
-function buildViaPages(containerEl, fullViaText) {
-    if (!fullViaText) return [""];
-
-    var stops = fullViaText.split(" – ");
-    var pages = [];
-    var currentStops = [];
-
-    var testSpan = document.createElement("span");
-    testSpan.className = "via-page";
-    testSpan.style.visibility = "hidden";
-    testSpan.style.position = "absolute";
-    containerEl.innerHTML = "";
-    containerEl.appendChild(testSpan);
-
-    var maxWidth = containerEl.clientWidth;
-    if (maxWidth <= 0) {
-        containerEl.textContent = "über " + fullViaText;
-        return ["über " + fullViaText];
-    }
-
-    for (var i = 0; i < stops.length; i++) {
-        var candidateStops = currentStops.concat([stops[i]]);
-        var candidateText = "über " + candidateStops.join(" – ");
-        testSpan.textContent = candidateText;
-
-        if (testSpan.scrollWidth <= maxWidth || currentStops.length === 0) {
-            currentStops = candidateStops;
-        } else {
-            pages.push("über " + currentStops.join(" – "));
-            currentStops = [stops[i]];
-        }
-    }
-
-    if (currentStops.length > 0) {
-        pages.push("über " + currentStops.join(" – "));
-    }
-
-    containerEl.innerHTML = "";
-    return pages.length > 0 ? pages : ["über " + fullViaText];
-}
-
-var viaRotationTick = 0;
-var lastRenderedSignature = "";
-
-function applyViaPagesToTable() {
+// Aktiviert Laufschrift nur für Via-Zeilen, die breiter als die Spalte sind
+function setupViaMarquee() {
     var viaContainers = document.querySelectorAll("#departure-table .via[data-full-via]");
+    var scrollSpeedPxPerSec = 45; // Geschwindigkeit in Pixel pro Sekunde (höher = schneller)
+
     viaContainers.forEach(function (el) {
         var fullVia = el.getAttribute("data-full-via");
-        var pages = buildViaPages(el, fullVia);
-        var pageIndex = viaRotationTick % pages.length;
-        el.innerHTML = '<span class="via-page">' + pages[pageIndex] + '</span>';
+        var text = "über " + fullVia;
+
+        // Erst statisch einsetzen, um echte Breite zu messen
+        el.innerHTML = '<span class="via-track"><span class="via-item">' + escapeHtml(text) + '</span></span>';
+        var track = el.querySelector(".via-track");
+        var item = el.querySelector(".via-item");
+
+        // Echte Textbreite ohne das 60px-Padding prüfen
+        item.style.paddingRight = "0px";
+        var textWidth = item.scrollWidth;
+        var containerWidth = el.clientWidth;
+
+        if (containerWidth > 0 && textWidth > containerWidth) {
+            item.style.paddingRight = "60px";
+            var singleLoopWidth = item.offsetWidth;
+            var durationSec = Math.max(6, singleLoopWidth / scrollSpeedPxPerSec);
+
+            // Text verdoppeln für nahtlose Endlosschleife
+            track.innerHTML =
+                '<span class="via-item">' + escapeHtml(text) + '</span>' +
+                '<span class="via-item" aria-hidden="true">' + escapeHtml(text) + '</span>';
+            track.style.setProperty("--marquee-duration", durationSec.toFixed(2) + "s");
+            track.classList.add("is-scrolling");
+        }
     });
 }
+
+var lastRenderedSignature = "";
 
 function formatIsoDate(now) {
     return now.getFullYear() + "-" + zeroPad(now.getMonth() + 1) + "-" + zeroPad(now.getDate());
@@ -473,17 +465,19 @@ function isEntryActiveToday(entry, now) {
     if (!entry.sonder) return true;
 
     if (entry.sonder === "F1") {
-        // F1 = nur an schulfreien Tagen
         return isSchulfrei(now);
     }
     if (entry.sonder === "F2") {
-        // F2 = nur an Schultagen
         return !isSchulfrei(now);
     }
     if (entry.sonder === "F3") {
-        // F3 = Nicht 24.12.2026
         var isDec24_2026 = (formatIsoDate(now) === "2026-12-24");
         return !isDec24_2026;
+    }
+    if (entry.sonder === "F3_DI") {
+        var isTuesday = (now.getDay() === 2);
+        var isDec24_2026 = (formatIsoDate(now) === "2026-12-24");
+        return isTuesday && !isDec24_2026;
     }
     return true;
 }
@@ -522,10 +516,9 @@ function updateMonitor() {
                 var displayCountdown = "";
                 var displayAbsolute = entry.time + " Uhr";
 
-                // Anpassung: Bei über 30 Minuten die feste Uhrzeit als Hauptanzeige nutzen
                 if (diff > 30) {
                     displayCountdown = entry.time + " Uhr";
-                    displayAbsolute = ""; // Kein zweiter Text nötig
+                    displayAbsolute = "";
                 } else if (diff === 0) {
                     displayCountdown = "sofort";
                 } else {
@@ -564,7 +557,7 @@ function updateMonitor() {
             for (var j = 0; j < nextDepartures.length; j++) {
                 var dep = nextDepartures[j];
                 var viaHtml = dep.via
-                    ? '<div class="via" data-full-via="' + escapeHtml(dep.via) + '">über ' + escapeHtml(dep.via) + '</div>'
+                    ? '<div class="via" data-full-via="' + escapeHtml(dep.via) + '"></div>'
                     : '';
                 var absoluteHtml = dep.absoluteTime ? '<div class="time-absolute">' + escapeHtml(dep.absoluteTime) + '</div>' : '';
                 
@@ -575,18 +568,13 @@ function updateMonitor() {
                     '</tr>';
                 tbody.innerHTML += row;
             }
-            applyViaPagesToTable();
+            setupViaMarquee();
         }
     }
 }
 
-setInterval(function () {
-    viaRotationTick++;
-    applyViaPagesToTable();
-}, 6000);
-
 window.addEventListener("resize", function () {
-    applyViaPagesToTable();
+    setupViaMarquee();
 });
 
 updateMonitor();
