@@ -546,7 +546,7 @@ function updateMonitor() {
         return a.rawMinutes - b.rawMinutes;
     });
     
-    var nextDepartures = upcoming.slice(0, 6);
+    var nextDepartures = upcoming.slice(0, 15);
     var signature = JSON.stringify(nextDepartures);
 
     if (signature !== lastRenderedSignature) {
