@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Abfahrtsmonitor Lichtenau Schwanen</title>
 <style>
-- { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: Arial, Helvetica, sans-serif;
     background-color: #121212;
@@ -16,17 +16,17 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background-color: #A00000; /* Dunkleres Rot */
+    background-color: #A00000;
     padding: 12px 20px;
     border-radius: 8px;
     margin-bottom: 15px;
     gap: 16px;
   }
-  .header h1 { 
-    font-size: 30px; 
-    color: #fff; 
-    display: flex; 
-    align-items: center; 
+  .header h1 {
+    font-size: 30px;
+    color: #fff;
+    display: flex;
+    align-items: center;
   }
   .header h1 svg {
     margin-right: 12px;
@@ -52,7 +52,7 @@
     color: #ffffff;
     white-space: nowrap;
   }
-  
+
   table {
     width: 100%;
     border-collapse: collapse;
@@ -76,7 +76,6 @@
   }
   tr:nth-child(even) { background-color: #181818; }
 
-  /* Lila runder Badge nach Vorlage */
   .line-badge {
     background-color: #8E24AA;
     color: #ffffff;
@@ -97,7 +96,6 @@
     text-overflow: ellipsis;
   }
 
-  /* Laufschrift-Container */
   .via {
     font-size: 13px;
     color: #aaa;
@@ -116,14 +114,13 @@
   }
   .via-item {
     display: inline-block;
-    padding-right: 60px; /* Abstand zwischen Ende und Neustart der Laufschrift */
+    padding-right: 60px;
   }
   @keyframes viaMarquee {
     0%   { transform: translateX(0); }
     100% { transform: translateX(-50%); }
   }
-  
-  /* Abfahrtszeiten in Weiß */
+
   .countdown { font-weight: bold; color: #ffffff; text-align: right; }
   .time-absolute { font-size: 12px; color: #cccccc; text-align: right; }
   .no-data { text-align: center; padding: 30px; color: #aaa; }
@@ -133,7 +130,6 @@
 
 <div class="header">
   <h1>
-    <!-- H-Symbol -->
     <svg width="52" height="52" viewBox="0 0 100 100">
       <circle cx="50" cy="50" r="48" fill="#FFCC00" />
       <circle cx="50" cy="50" r="42" fill="#008D4C" />
@@ -168,7 +164,6 @@ function zeroPad(num) {
 
 var WOCHENTAGE_KURZ = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 
-// --- LAUFWEGE A–P UND X ---
 var VIA_LW_A = "Sommerfeldstraße – Scherzheim Blume – Helmlingen Ratz – Molkerei – Dorfstraße – Muckenschopf – Memprechtshofen B36";
 var VIA_LW_B = "Sommerfeldstraße";
 var VIA_LW_C = "Sommerfeldstraße – Grauelsbaum Salmen – Birkenweiher – Scherzheim Blume – Helmlingen Ratz – Molkerei – Dorfstraße – Muckenschopf – Memprechtshofen B36";
@@ -185,9 +180,8 @@ var VIA_LW_M = "Ulm Rathaus – Schwarzach Bahnhof – Hildmannsfeld Denkmal –
 var VIA_LW_N = "Ulm Rathaus – Schwarzach Bahnhof – Hildmannsfeld Denkmal – Oberbruch Seestraße – Böschstraße – Vimbuch Apotheke – Rathaus – Oberhof – Bühl Industriegebiet – Rheinstraße – Rathaus – Bahnhof / ZOB – Gymnasium";
 var VIA_LW_O = "Ulm Rathaus – Schwarzach Bahnhof – Hauptstraße – Leislingstraße – Greffern Volksbank – Mittelstraße – Stollhofen Krone – Söllingen Kirche – Hügelsheim Grüner Baum – Nord – Iffezheim Einkaufszentrum – Rastatt Merzeau – Stadtpark – Kehler Straße – Kapellenstraße – SchlossGalerie – Bahnhof – Karlsruher Straße – Forum Rastatt – Im Wöhr – Im Steingerüst – Untere Wiesen";
 var VIA_LW_P = "Ulm Rathaus – Schwarzach Bahnhof – Hauptstraße – Leislingstraße – Greffern Volksbank – Mittelstraße – Stollhofen Krone – Söllingen Kirche – Hügelsheim Grüner Baum – Nord – Iffezheim Einkaufszentrum – Rastatt Merzeau – Stadtpark – Kehler Straße – Kapellenstraße – SchlossGalerie";
-var VIA_LW_X = ""; // Ohne Zwischenhalt
+var VIA_LW_X = "";
 
-// --- FERIEN- & FEIERTAGSKALENDER BADEN-WÜRTTEMBERG (bis 31.12.2027) ---
 var SCHULFERIEN_BW = [
     { von: "2026-12-23", bis: "2027-01-09" },
     { von: "2027-03-25", bis: "2027-03-25" },
@@ -199,24 +193,13 @@ var SCHULFERIEN_BW = [
 ];
 
 var FEIERTAGE_BW = [
-    "2026-12-25",
-    "2026-12-26",
-    "2027-01-01",
-    "2027-01-06",
-    "2027-03-26",
-    "2027-03-29",
-    "2027-05-01",
-    "2027-05-06",
-    "2027-05-17",
-    "2027-05-27",
-    "2027-10-03",
-    "2027-11-01",
-    "2027-12-25",
-    "2027-12-26"
+    "2026-12-25", "2026-12-26", "2027-01-01", "2027-01-06",
+    "2027-03-26", "2027-03-29", "2027-05-01", "2027-05-06",
+    "2027-05-17", "2027-05-27", "2027-10-03", "2027-11-01",
+    "2027-12-25", "2027-12-26"
 ];
 
 var timetable = [
-    // --- MONTAG BIS FREITAG (Linie 268 Richtung Bühl / Schwarzach) ---
     { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "04:37", tage: "Mo-Fr" },
     { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "05:27", tage: "Mo-Fr" },
     { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "05:57", tage: "Mo-Fr" },
@@ -237,7 +220,6 @@ var timetable = [
     { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "18:47", tage: "Mo-Fr" },
     { line: "268", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "19:47", tage: "Mo-Fr" },
 
-    // --- MONTAG BIS FREITAG (Linie 268 Richtung Freistett) ---
     { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_A, time: "04:55", tage: "Mo-Fr" },
     { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_A, time: "05:30", tage: "Mo-Fr" },
     { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "05:49", tage: "Mo-Fr" },
@@ -261,7 +243,6 @@ var timetable = [
     { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "19:09", tage: "Mo-Fr" },
     { line: "268", dest: "Scherzheim Blume", via: VIA_LW_F, time: "20:09", tage: "Mo-Fr" },
 
-    // Linie 268s Mo-Fr – Richtung Freistett
     { line: "268s", dest: "Rheinbischofsheim Gymnasium", via: VIA_LW_I, time: "07:06", tage: "Mo-Fr", sonder: "F3" },
     { line: "268s", dest: "Rheinbischofsheim Gymnasium", via: VIA_LW_I, time: "07:41", tage: "Mo-Fr", sonder: "F3" },
     { line: "268s", dest: "Muckenschopf Abzw. Eichwaldstr.", via: VIA_LW_J, time: "11:53", tage: "Mo-Fr", sonder: "F3" },
@@ -269,7 +250,6 @@ var timetable = [
     { line: "268s", dest: "Muckenschopf", via: VIA_LW_L, time: "12:52", tage: "Mo-Fr", sonder: "F3" },
     { line: "268s", dest: "Lichtenau Sommerfeldstraße", via: VIA_LW_X, time: "13:52", tage: "Mo-Fr", sonder: "F3" },
 
-    // Linie 268s Mo-Fr – Richtung Schwarzach / Bühl
     { line: "268s", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "06:53", tage: "Mo-Fr", sonder: "F3" },
     { line: "268s", dest: "Bühl Gymnasium", via: VIA_LW_M, time: "06:55", tage: "Mo-Fr", sonder: "F3" },
     { line: "268s", dest: "Kappelwindeck Bachschlosschule", via: VIA_LW_N, time: "06:57", tage: "Mo-Fr", sonder: "F3" },
@@ -280,7 +260,6 @@ var timetable = [
     { line: "268s", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "16:02", tage: "Mo-Fr", sonder: "F3" },
     { line: "268s", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "17:07", tage: "Mo-Fr", sonder: "F3" },
 
-    // Linie 230 Mo-Fr – Richtung Gewerbegebiet (Laufweg B)
     { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "05:36", tage: "Mo-Fr" },
     { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "06:43", tage: "Mo-Fr" },
     { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "07:06", tage: "Mo-Fr" },
@@ -299,7 +278,6 @@ var timetable = [
     { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "20:06", tage: "Mo-Fr" },
     { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "21:06", tage: "Mo-Fr" },
 
-    // Linie 230 Mo-Fr – Richtung Rastatt (Laufwege O und P)
     { line: "230", dest: "Rastatt Kaufland", via: VIA_LW_O, time: "04:46", tage: "Mo-Fr" },
     { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "06:06", tage: "Mo-Fr" },
     { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "06:56", tage: "Mo-Fr" },
@@ -316,7 +294,6 @@ var timetable = [
     { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "17:51", tage: "Mo-Fr" },
     { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "18:51", tage: "Mo-Fr" },
 
-    // --- SAMSTAG (Linie 268 Richtung Bühl) ---
     { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "06:57", tage: "Sa" },
     { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "07:57", tage: "Sa" },
     { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "08:47", tage: "Sa" },
@@ -331,7 +308,6 @@ var timetable = [
     { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "17:47", tage: "Sa", sonder: "F3" },
     { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "18:47", tage: "Sa", sonder: "F3" },
 
-    // --- SAMSTAG (Linie 268 Richtung Lichtenau) ---
     { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "08:09", tage: "Sa" },
     { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "09:09", tage: "Sa" },
     { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "10:09", tage: "Sa" },
@@ -346,7 +322,6 @@ var timetable = [
     { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "19:09", tage: "Sa", sonder: "F3" },
     { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "20:09", tage: "Sa", sonder: "F3" },
 
-    // Linie 230 Sa – Richtung Gewerbegebiet (Laufweg B)
     { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "07:36", tage: "Sa" },
     { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "08:36", tage: "Sa" },
     { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "09:36", tage: "Sa" },
@@ -361,7 +336,6 @@ var timetable = [
     { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "18:36", tage: "Sa", sonder: "F3" },
     { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "19:36", tage: "Sa", sonder: "F3" },
 
-    // Linie 230 Sa – Richtung Rastatt (Laufweg H -> Ziel Schwarzach Bahnhof)
     { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "07:21", tage: "Sa" },
     { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "08:21", tage: "Sa" },
     { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "09:21", tage: "Sa" },
@@ -377,31 +351,27 @@ var timetable = [
     { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "19:21", tage: "Sa", sonder: "F3" }
 ];
 
-// Entfernt das Ziel automatisch aus der Via-Liste, falls es am Ende steht
 function cleanVia(viaString, destString) {
     if (!viaString) return "";
     var stops = viaString.split(" – ");
-    if (stops.length > 0 && stops[stops.length - 1].trim() === destString.trim()) {
+    if (stops.length > 1 && stops[stops.length - 1].trim() === destString.trim()) {
         stops.pop();
     }
     return stops.join(" – ");
 }
 
-// Aktiviert Laufschrift nur für Via-Zeilen, die breiter als die Spalte sind
 function setupViaMarquee() {
     var viaContainers = document.querySelectorAll("#departure-table .via[data-full-via]");
-    var scrollSpeedPxPerSec = 45; // Geschwindigkeit in Pixel pro Sekunde (höher = schneller)
+    var scrollSpeedPxPerSec = 45;
 
     viaContainers.forEach(function (el) {
         var fullVia = el.getAttribute("data-full-via");
         var text = "über " + fullVia;
 
-        // Erst statisch einsetzen, um echte Breite zu messen
         el.innerHTML = '<span class="via-track"><span class="via-item">' + escapeHtml(text) + '</span></span>';
         var track = el.querySelector(".via-track");
         var item = el.querySelector(".via-item");
 
-        // Echte Textbreite ohne das 60px-Padding prüfen
         item.style.paddingRight = "0px";
         var textWidth = item.scrollWidth;
         var containerWidth = el.clientWidth;
@@ -411,7 +381,6 @@ function setupViaMarquee() {
             var singleLoopWidth = item.offsetWidth;
             var durationSec = Math.max(6, singleLoopWidth / scrollSpeedPxPerSec);
 
-            // Text verdoppeln für nahtlose Endlosschleife
             track.innerHTML =
                 '<span class="via-item">' + escapeHtml(text) + '</span>' +
                 '<span class="via-item" aria-hidden="true">' + escapeHtml(text) + '</span>';
@@ -427,6 +396,15 @@ function formatIsoDate(now) {
     return now.getFullYear() + "-" + zeroPad(now.getMonth() + 1) + "-" + zeroPad(now.getDate());
 }
 
+function formatMonthDay(now) {
+    return zeroPad(now.getMonth() + 1) + "-" + zeroPad(now.getDate());
+}
+
+function isHeiligabendOderSilvester(now) {
+    var mmdd = formatMonthDay(now);
+    return mmdd === "12-24" || mmdd === "12-31";
+}
+
 function formatHeaderDate(now) {
     var wochentag = WOCHENTAGE_KURZ[now.getDay()];
     var datum = zeroPad(now.getDate()) + "." + zeroPad(now.getMonth() + 1) + "." + now.getFullYear();
@@ -434,8 +412,7 @@ function formatHeaderDate(now) {
 }
 
 function isFeiertagBW(now) {
-    var isoDate = formatIsoDate(now);
-    return FEIERTAGE_BW.indexOf(isoDate) !== -1;
+    return FEIERTAGE_BW.indexOf(formatIsoDate(now)) !== -1;
 }
 
 function isFerienBW(now) {
@@ -455,33 +432,19 @@ function isSchulfrei(now) {
 
 function getCurrentTagGroup(now) {
     var dayOfWeek = now.getDay();
-    if (dayOfWeek === 0 || isFeiertagBW(now)) {
-        return "So";
-    }
-    if (dayOfWeek === 6) {
-        return "Sa";
-    }
+    if (dayOfWeek === 0 || isFeiertagBW(now)) return "So";
+    if (dayOfWeek === 6 || isHeiligabendOderSilvester(now)) return "Sa";
     return "Mo-Fr";
 }
 
 function isEntryActiveToday(entry, now) {
     if (!entry.sonder) return true;
+    var isSonderTag = isHeiligabendOderSilvester(now);
 
-    if (entry.sonder === "F1") {
-        return isSchulfrei(now);
-    }
-    if (entry.sonder === "F2") {
-        return !isSchulfrei(now);
-    }
-    if (entry.sonder === "F3") {
-        var isDec24_2026 = (formatIsoDate(now) === "2026-12-24");
-        return !isDec24_2026;
-    }
-    if (entry.sonder === "F3_DI") {
-        var isTuesday = (now.getDay() === 2);
-        var isDec24_2026 = (formatIsoDate(now) === "2026-12-24");
-        return isTuesday && !isDec24_2026;
-    }
+    if (entry.sonder === "F1") return isSchulfrei(now);
+    if (entry.sonder === "F2") return !isSchulfrei(now);
+    if (entry.sonder === "F3") return !isSonderTag;
+    if (entry.sonder === "F3_DI") return (now.getDay() === 2) && !isSonderTag;
     return true;
 }
 
@@ -495,27 +458,23 @@ function escapeHtml(text) {
 
 function updateMonitor() {
     var now = new Date();
-    
-    var hours = zeroPad(now.getHours());
-    var minutes = zeroPad(now.getMinutes());
-    var seconds = zeroPad(now.getSeconds());
-    document.getElementById('clock').innerHTML = hours + ":" + minutes + ":" + seconds;
-    document.getElementById('date-display').innerHTML = formatHeaderDate(now);
-    
+
+    document.getElementById('clock').textContent =
+        zeroPad(now.getHours()) + ":" + zeroPad(now.getMinutes()) + ":" + zeroPad(now.getSeconds());
+    document.getElementById('date-display').textContent = formatHeaderDate(now);
+
     var currentTagGroup = getCurrentTagGroup(now);
     var currentMinutesFromMidnight = (now.getHours() * 60) + now.getMinutes();
-    
+
     var upcoming = [];
     for (var i = 0; i < timetable.length; i++) {
         var entry = timetable[i];
-        
         if (entry.tage === currentTagGroup && isEntryActiveToday(entry, now)) {
             var parts = entry.time.split(":");
             var entryMinutes = (parseInt(parts[0], 10) * 60) + parseInt(parts[1], 10);
-            
+
             if (entryMinutes >= currentMinutesFromMidnight) {
                 var diff = entryMinutes - currentMinutesFromMidnight;
-                
                 var displayCountdown = "";
                 var displayAbsolute = entry.time + " Uhr";
 
@@ -527,13 +486,11 @@ function updateMonitor() {
                 } else {
                     displayCountdown = "in " + diff + " Min";
                 }
-                
-                var cleanedVia = cleanVia(entry.via, entry.dest);
 
                 upcoming.push({
                     line: entry.line,
                     dest: entry.dest,
-                    via: cleanedVia,
+                    via: cleanVia(entry.via, entry.dest),
                     displayTime: displayCountdown,
                     absoluteTime: displayAbsolute,
                     rawMinutes: entryMinutes
@@ -541,11 +498,9 @@ function updateMonitor() {
             }
         }
     }
-    
-    upcoming.sort(function(a, b) {
-        return a.rawMinutes - b.rawMinutes;
-    });
-    
+
+    upcoming.sort(function(a, b) { return a.rawMinutes - b.rawMinutes; });
+
     var nextDepartures = upcoming.slice(0, 15);
     var signature = JSON.stringify(nextDepartures);
 
@@ -553,7 +508,7 @@ function updateMonitor() {
         lastRenderedSignature = signature;
         var tbody = document.getElementById('departure-table');
         tbody.innerHTML = '';
-        
+
         if (nextDepartures.length === 0) {
             tbody.innerHTML = '<tr><td colspan="3" class="no-data">Heute keine weiteren Abfahrten. Bitte nutzen Sie das Anruf-Linien-Taxi (ALT). Alle Infos unter kvv.de oder in der KVV.mobil App.</td></tr>';
         } else {
@@ -562,14 +517,15 @@ function updateMonitor() {
                 var viaHtml = dep.via
                     ? '<div class="via" data-full-via="' + escapeHtml(dep.via) + '"></div>'
                     : '';
-                var absoluteHtml = dep.absoluteTime ? '<div class="time-absolute">' + escapeHtml(dep.absoluteTime) + '</div>' : '';
-                
-                var row = '<tr>' +
+                var absoluteHtml = dep.absoluteTime
+                    ? '<div class="time-absolute">' + escapeHtml(dep.absoluteTime) + '</div>'
+                    : '';
+
+                tbody.innerHTML += '<tr>' +
                     '<td><span class="line-badge">' + escapeHtml(dep.line) + '</span></td>' +
                     '<td><div class="destination">' + escapeHtml(dep.dest) + '</div>' + viaHtml + '</td>' +
                     '<td><div class="countdown">' + escapeHtml(dep.displayTime) + '</div>' + absoluteHtml + '</td>' +
                     '</tr>';
-                tbody.innerHTML += row;
             }
             setupViaMarquee();
         }
@@ -577,7 +533,8 @@ function updateMonitor() {
 }
 
 window.addEventListener("resize", function () {
-    setupViaMarquee();
+    lastRenderedSignature = "";
+    updateMonitor();
 });
 
 updateMonitor();
