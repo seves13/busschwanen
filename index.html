@@ -443,8 +443,8 @@ function isEntryActiveToday(entry, now) {
 
     if (entry.sonder === "F1") return isSchulfrei(now);
     if (entry.sonder === "F2") return !isSchulfrei(now);
-    if (entry.sonder === "F3") return !isSonderTag;
-    if (entry.sonder === "F3_DI") return (now.getDay() === 2) && !isSonderTag;
+    if (entry.sonder === "F3") return !isSonderTag && !isSchulfrei(now);
+    if (entry.sonder === "F3_DI") return (now.getDay() === 2) && !isSonderTag && !isSchulfrei(now);
     return true;
 }
 
