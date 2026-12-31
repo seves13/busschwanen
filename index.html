@@ -88,8 +88,6 @@
     border-radius: 50%;
     font-size: 16px;
   }
-  .line-badge.line-230  { background-color: ##8E24AA; }
-  .line-badge.line-268s { background-color: ##8E24AA; }
 
   .destination {
     font-weight: bold;
@@ -452,8 +450,7 @@ function getCurrentTagGroup(now) {
 
 function isSilvesterOderHeiligabendFahrt(entry, now) {
     if (!isHeiligabendOderSilvester(now)) return false;
-    // Samstagsfahrten (inkl. F3-Spätfahrten) am 24.12. und 31.12. zulassen
-    return entry.tage === "Sa" && (entry.sonder === "F3");
+    return entry.tage === "Sa" && entry.sonder === "F3";
 }
 
 function isEntryActiveToday(entry, now) {
@@ -478,9 +475,7 @@ function escapeHtml(text) {
         .replace(/"/g, "&quot;");
 }
 
-function lineBadgeClass(line) {
-    if (line === "230") return "line-badge line-230";
-    if (line === "268s") return "line-badge line-268s";
+function lineBadgeClass() {
     return "line-badge";
 }
 
@@ -577,3 +572,17 @@ function updateMonitor() {
         }
     }
 }
+
+window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+        setupViaMarquee();
+    }, 150);
+});
+
+updateMonitor();
+setInterval(updateMonitor, 1000);
+</script>
+
+</body>
+</html>
