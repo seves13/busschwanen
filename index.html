@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -5,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Abfahrtsmonitor Lichtenau Schwanen</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: Arial, Helvetica, sans-serif;
     background-color: #121212;
@@ -36,11 +37,10 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 48px;
+    gap: 32px;
     margin-left: auto;
   }
   .header .date-display {
-    margin-right: 16px;
     font-size: 22px;
     font-weight: bold;
     color: #f0f0f0;
@@ -51,6 +51,7 @@
     font-weight: bold;
     color: #ffffff;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
 
   table {
@@ -86,9 +87,11 @@
     width: 45px;
     height: 45px;
     border-radius: 50%;
-    text-align: center;
     font-size: 16px;
   }
+  .line-badge.line-230  { background-color: #1565C0; }
+  .line-badge.line-268s { background-color: #EF6C00; }
+
   .destination {
     font-weight: bold;
     white-space: nowrap;
@@ -102,10 +105,9 @@
     margin-top: 3px;
     white-space: nowrap;
     overflow: hidden;
-    position: relative;
   }
   .via-track {
-    display: inline-block;
+    display: inline-flex;
     white-space: nowrap;
     will-change: transform;
   }
@@ -121,8 +123,19 @@
     100% { transform: translateX(-50%); }
   }
 
-  .countdown { font-weight: bold; color: #ffffff; text-align: right; }
-  .time-absolute { font-size: 12px; color: #cccccc; text-align: right; }
+  .countdown {
+    font-weight: bold;
+    color: #ffffff;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .countdown.is-soon { color: #FFB74D; }
+  .time-absolute {
+    font-size: 12px;
+    color: #cccccc;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
   .no-data { text-align: center; padding: 30px; color: #aaa; }
 </style>
 </head>
@@ -130,7 +143,7 @@
 
 <div class="header">
   <h1>
-    <svg width="52" height="52" viewBox="0 0 100 100">
+    <svg width="52" height="52" viewBox="0 0 100 100" aria-hidden="true">
       <circle cx="50" cy="50" r="48" fill="#FFCC00" />
       <circle cx="50" cy="50" r="42" fill="#008D4C" />
       <circle cx="50" cy="50" r="28" fill="#FFCC00" />
@@ -391,6 +404,7 @@ function setupViaMarquee() {
 }
 
 var lastRenderedSignature = "";
+var resizeTimer = null;
 
 function formatIsoDate(now) {
     return now.getFullYear() + "-" + zeroPad(now.getMonth() + 1) + "-" + zeroPad(now.getDate());
@@ -437,14 +451,23 @@ function getCurrentTagGroup(now) {
     return "Mo-Fr";
 }
 
+function isSilvesterOderHeiligabendFahrt(entry, now) {
+    if (!isHeiligabendOderSilvester(now)) return false;
+    // Samstagsfahrten (inkl. F3-Spätfahrten) am 24.12. und 31.12. zulassen
+    return entry.tage === "Sa" && (entry.sonder === "F3");
+}
+
 function isEntryActiveToday(entry, now) {
     if (!entry.sonder) return true;
     var isSonderTag = isHeiligabendOderSilvester(now);
+    var schulfrei = isSchulfrei(now);
 
-    if (entry.sonder === "F1") return isSchulfrei(now);
-    if (entry.sonder === "F2") return !isSchulfrei(now);
-    if (entry.sonder === "F3") return !isSonderTag && !isSchulfrei(now);
-    if (entry.sonder === "F3_DI") return (now.getDay() === 2) && !isSonderTag && !isSchulfrei(now);
+    if (isSilvesterOderHeiligabendFahrt(entry, now)) return true;
+
+    if (entry.sonder === "F1") return schulfrei;
+    if (entry.sonder === "F2") return !schulfrei;
+    if (entry.sonder === "F3") return !isSonderTag && !schulfrei;
+    if (entry.sonder === "F3_DI") return (now.getDay() === 2) && !isSonderTag && !schulfrei;
     return true;
 }
 
@@ -454,6 +477,12 @@ function escapeHtml(text) {
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+}
+
+function lineBadgeClass(line) {
+    if (line === "230") return "line-badge line-230";
+    if (line === "268s") return "line-badge line-268s";
+    return "line-badge";
 }
 
 function updateMonitor() {
@@ -477,14 +506,17 @@ function updateMonitor() {
                 var diff = entryMinutes - currentMinutesFromMidnight;
                 var displayCountdown = "";
                 var displayAbsolute = entry.time + " Uhr";
+                var isSoon = false;
 
                 if (diff > 30) {
                     displayCountdown = entry.time + " Uhr";
                     displayAbsolute = "";
                 } else if (diff === 0) {
                     displayCountdown = "sofort";
+                    isSoon = true;
                 } else {
                     displayCountdown = "in " + diff + " Min";
+                    isSoon = diff <= 5;
                 }
 
                 upcoming.push({
@@ -493,6 +525,7 @@ function updateMonitor() {
                     via: cleanVia(entry.via, entry.dest),
                     displayTime: displayCountdown,
                     absoluteTime: displayAbsolute,
+                    isSoon: isSoon,
                     rawMinutes: entryMinutes
                 });
             }
@@ -520,26 +553,4 @@ function updateMonitor() {
                 var absoluteHtml = dep.absoluteTime
                     ? '<div class="time-absolute">' + escapeHtml(dep.absoluteTime) + '</div>'
                     : '';
-
-                tbody.innerHTML += '<tr>' +
-                    '<td><span class="line-badge">' + escapeHtml(dep.line) + '</span></td>' +
-                    '<td><div class="destination">' + escapeHtml(dep.dest) + '</div>' + viaHtml + '</td>' +
-                    '<td><div class="countdown">' + escapeHtml(dep.displayTime) + '</div>' + absoluteHtml + '</td>' +
-                    '</tr>';
-            }
-            setupViaMarquee();
-        }
-    }
-}
-
-window.addEventListener("resize", function () {
-    lastRenderedSignature = "";
-    updateMonitor();
-});
-
-updateMonitor();
-setInterval(updateMonitor, 1000);
-</script>
-
-</body>
-</html>
+                var countdown
