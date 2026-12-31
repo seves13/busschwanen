@@ -487,94 +487,93 @@ function lineBadgeClass(line) {
 function updateMonitor() {
     var now = new Date();
 
-    document.getElementById('clock').textContent =
-        zeroPad(now.getHours()) + ":" + zeroPad(now.getMinutes()) + ":" + zeroPad(now.getSeconds());
-    document.getElementById('date-display').textContent = formatHeaderDate(now);
-
-    var currentTagGroup = getCurrentTagGroup(now);
-    var currentMinutesFromMidnight = (now.getHours() * 60) + now.getMinutes();
-
-    var upcoming = [];
-    for (var i = 0; i < timetable.length; i++) {
-        var entry = timetable[i];
-        if (entry.tage === currentTagGroup && isEntryActiveToday(entry, now)) {
-            var parts = entry.time.split(":");
-            var entryMinutes = (parseInt(parts[0], 10) * 60) + parseInt(parts[1], 10);
-
-            if (entryMinutes >= currentMinutesFromMidnight) {
-                var diff = entryMinutes - currentMinutesFromMidnight;
-                var displayCountdown = "";
-                var displayAbsolute = entry.time + " Uhr";
-                var isSoon = false;
-
-                if (diff > 30) {
-                    displayCountdown = entry.time + " Uhr";
-                    displayAbsolute = "";
-                } else if (diff === 0) {
-                    displayCountdown = "sofort";
-                    isSoon = true;
-                } else {
-                    displayCountdown = "in " + diff + " Min";
-                    isSoon = diff <= 5;
-                }
-
-                upcoming.push({
-                    line: entry.line,
-                    dest: entry.dest,
-                    via: cleanVia(entry.via, entry.dest),
-                    displayTime: displayCountdown,
-                    absoluteTime: displayAbsolute,
-                    isSoon: isSoon,
-                    rawMinutes: entryMinutes
-                });
-            }
-        }
+    var clockEl = document.getElementById('clock');
+    var dateEl = document.getElementById('date-display');
+    if (clockEl) {
+        clockEl.textContent =
+            zeroPad(now.getHours()) + ":" + zeroPad(now.getMinutes()) + ":" + zeroPad(now.getSeconds());
+    }
+    if (dateEl) {
+        dateEl.textContent = formatHeaderDate(now);
     }
 
-    upcoming.sort(function(a, b) { return a.rawMinutes - b.rawMinutes; });
+    try {
+        var currentTagGroup = getCurrentTagGroup(now);
+        var currentMinutesFromMidnight = (now.getHours() * 60) + now.getMinutes();
 
-    var nextDepartures = upcoming.slice(0, 15);
-    var signature = JSON.stringify(nextDepartures);
+        var upcoming = [];
+        for (var i = 0; i < timetable.length; i++) {
+            var entry = timetable[i];
+            if (entry.tage === currentTagGroup && isEntryActiveToday(entry, now)) {
+                var parts = entry.time.split(":");
+                var entryMinutes = (parseInt(parts[0], 10) * 60) + parseInt(parts[1], 10);
 
-    if (signature !== lastRenderedSignature) {
-        lastRenderedSignature = signature;
-        var tbody = document.getElementById('departure-table');
-        tbody.innerHTML = '';
+                if (entryMinutes >= currentMinutesFromMidnight) {
+                    var diff = entryMinutes - currentMinutesFromMidnight;
+                    var displayCountdown = "";
+                    var displayAbsolute = entry.time + " Uhr";
+                    var isSoon = false;
 
-        if (nextDepartures.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="3" class="no-data">Heute keine weiteren Abfahrten. Bitte nutzen Sie das Anruf-Linien-Taxi (ALT). Alle Infos unter kvv.de oder in der KVV.mobil App.</td></tr>';
-        } else {
-            for (var j = 0; j < nextDepartures.length; j++) {
-                var dep = nextDepartures[j];
-                var viaHtml = dep.via
-                    ? '<div class="via" data-full-via="' + escapeHtml(dep.via) + '"></div>'
-                    : '';
-                var absoluteHtml = dep.absoluteTime
-                    ? '<div class="time-absolute">' + escapeHtml(dep.absoluteTime) + '</div>'
-                    : '';
-                var countdownClass = dep.isSoon ? 'countdown is-soon' : 'countdown';
+                    if (diff > 30) {
+                        displayCountdown = entry.time + " Uhr";
+                        displayAbsolute = "";
+                    } else if (diff === 0) {
+                        displayCountdown = "sofort";
+                        isSoon = true;
+                    } else {
+                        displayCountdown = "in " + diff + " Min";
+                        isSoon = diff <= 5;
+                    }
 
-                tbody.innerHTML += '<tr>' +
-                    '<td><span class="' + lineBadgeClass(dep.line) + '">' + escapeHtml(dep.line) + '</span></td>' +
-                    '<td><div class="destination">' + escapeHtml(dep.dest) + '</div>' + viaHtml + '</td>' +
-                    '<td><div class="' + countdownClass + '">' + escapeHtml(dep.displayTime) + '</div>' + absoluteHtml + '</td>' +
-                    '</tr>';
+                    upcoming.push({
+                        line: entry.line,
+                        dest: entry.dest,
+                        via: cleanVia(entry.via, entry.dest),
+                        displayTime: displayCountdown,
+                        absoluteTime: displayAbsolute,
+                        isSoon: isSoon,
+                        rawMinutes: entryMinutes
+                    });
+                }
             }
-            setupViaMarquee();
+        }
+
+        upcoming.sort(function(a, b) { return a.rawMinutes - b.rawMinutes; });
+
+        var nextDepartures = upcoming.slice(0, 15);
+        var signature = JSON.stringify(nextDepartures);
+
+        if (signature !== lastRenderedSignature) {
+            lastRenderedSignature = signature;
+            var tbody = document.getElementById('departure-table');
+            tbody.innerHTML = '';
+
+            if (nextDepartures.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="no-data">Heute keine weiteren Abfahrten. Bitte nutzen Sie das Anruf-Linien-Taxi (ALT). Alle Infos unter kvv.de oder in der KVV.mobil App.</td></tr>';
+            } else {
+                for (var j = 0; j < nextDepartures.length; j++) {
+                    var dep = nextDepartures[j];
+                    var viaHtml = dep.via
+                        ? '<div class="via" data-full-via="' + escapeHtml(dep.via) + '"></div>'
+                        : '';
+                    var absoluteHtml = dep.absoluteTime
+                        ? '<div class="time-absolute">' + escapeHtml(dep.absoluteTime) + '</div>'
+                        : '';
+                    var countdownClass = dep.isSoon ? 'countdown is-soon' : 'countdown';
+
+                    tbody.innerHTML += '<tr>' +
+                        '<td><span class="' + lineBadgeClass(dep.line) + '">' + escapeHtml(dep.line) + '</span></td>' +
+                        '<td><div class="destination">' + escapeHtml(dep.dest) + '</div>' + viaHtml + '</td>' +
+                        '<td><div class="' + countdownClass + '">' + escapeHtml(dep.displayTime) + '</div>' + absoluteHtml + '</td>' +
+                        '</tr>';
+                }
+                setupViaMarquee();
+            }
+        }
+    } catch (err) {
+        var tbodyErr = document.getElementById('departure-table');
+        if (tbodyErr) {
+            tbodyErr.innerHTML = '<tr><td colspan="3" class="no-data">Fahrplanfehler: ' + escapeHtml(err && err.message ? err.message : err) + '</td></tr>';
         }
     }
 }
-
-window.addEventListener("resize", function () {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () {
-        setupViaMarquee();
-    }, 150);
-});
-
-updateMonitor();
-setInterval(updateMonitor, 1000);
-</script>
-
-</body>
-</html>
