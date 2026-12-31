@@ -479,9 +479,7 @@ function lineBadgeClass() {
     return "line-badge";
 }
 
-function updateMonitor() {
-    var now = new Date();
-
+function updateClock(now) {
     var clockEl = document.getElementById('clock');
     var dateEl = document.getElementById('date-display');
     if (clockEl) {
@@ -491,6 +489,11 @@ function updateMonitor() {
     if (dateEl) {
         dateEl.textContent = formatHeaderDate(now);
     }
+}
+
+function updateMonitor() {
+    var now = new Date();
+    updateClock(now);
 
     try {
         var currentTagGroup = getCurrentTagGroup(now);
@@ -580,8 +583,10 @@ window.addEventListener("resize", function () {
     }, 150);
 });
 
-updateMonitor();
-setInterval(updateMonitor, 1000);
+document.addEventListener("DOMContentLoaded", function () {
+    updateMonitor();
+    setInterval(updateMonitor, 1000);
+});
 </script>
 
 </body>
