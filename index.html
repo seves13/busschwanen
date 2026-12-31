@@ -1,556 +1,93 @@
-
-<!DOCTYPE html>
-<html lang="de">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Abfahrtsmonitor Lichtenau Schwanen</title>
-<style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: Arial, Helvetica, sans-serif;
-    background-color: #121212;
-    color: #ffffff;
-    padding: 15px;
-  }
-  .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background-color: #A00000;
-    padding: 12px 20px;
-    border-radius: 8px;
-    margin-bottom: 15px;
-    gap: 16px;
-  }
-  .header h1 {
-    font-size: 30px;
-    color: #fff;
-    display: flex;
-    align-items: center;
-  }
-  .header h1 svg {
-    margin-right: 12px;
-    flex-shrink: 0;
-  }
-  .header-right {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 32px;
-    margin-left: auto;
-  }
-  .header .date-display {
-    font-size: 22px;
-    font-weight: bold;
-    color: #f0f0f0;
-    white-space: nowrap;
-  }
-  .header .clock {
-    font-size: 30px;
-    font-weight: bold;
-    color: #ffffff;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    background: #1e1e1e;
-    border-radius: 8px;
-    overflow: hidden;
-    table-layout: fixed;
-  }
-  th {
-    background-color: #333;
-    color: #ffffff;
-    text-align: left;
-    padding: 12px 15px;
-    font-size: 16px;
-  }
-  td {
-    padding: 12px 15px;
-    border-bottom: 1px solid #2a2a2a;
-    font-size: 18px;
-    vertical-align: middle;
-  }
-  tr:nth-child(even) { background-color: #181818; }
-
-  .line-badge {
-    background-color: #8E24AA;
-    color: #ffffff;
-    font-weight: bold;
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    width: 45px;
-    height: 45px;
-    border-radius: 50%;
-    font-size: 16px;
-  }
-  .line-badge.line-230  { background-color: #1565C0; }
-  .line-badge.line-268s { background-color: #EF6C00; }
-
-  .destination {
-    font-weight: bold;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .via {
-    font-size: 13px;
-    color: #aaa;
-    margin-top: 3px;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-  .via-track {
-    display: inline-flex;
-    white-space: nowrap;
-    will-change: transform;
-  }
-  .via-track.is-scrolling {
-    animation: viaMarquee var(--marquee-duration, 15s) linear infinite;
-  }
-  .via-item {
-    display: inline-block;
-    padding-right: 60px;
-  }
-  @keyframes viaMarquee {
-    0%   { transform: translateX(0); }
-    100% { transform: translateX(-50%); }
-  }
-
-  .countdown {
-    font-weight: bold;
-    color: #ffffff;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-  .countdown.is-soon { color: #FFB74D; }
-  .time-absolute {
-    font-size: 12px;
-    color: #cccccc;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-  .no-data { text-align: center; padding: 30px; color: #aaa; }
-</style>
-</head>
-<body>
-
-<div class="header">
-  <h1>
-    <svg width="52" height="52" viewBox="0 0 100 100" aria-hidden="true">
-      <circle cx="50" cy="50" r="48" fill="#FFCC00" />
-      <circle cx="50" cy="50" r="42" fill="#008D4C" />
-      <circle cx="50" cy="50" r="28" fill="#FFCC00" />
-      <path d="M 36,22 H 44 V 44 H 56 V 22 H 64 V 78 H 56 V 54 H 44 V 78 H 36 Z" fill="#008D4C" />
-    </svg>
-    Lichtenau Schwanen
-  </h1>
-  <div class="header-right">
-    <div class="date-display" id="date-display">--.--.----</div>
-    <div class="clock" id="clock">--:--:--</div>
-  </div>
-</div>
-
-<table>
-  <thead>
-    <tr>
-      <th style="width: 18%;">Linie</th>
-      <th style="width: 57%;">Richtung</th>
-      <th style="width: 25%; text-align: right;">Abfahrt</th>
-    </tr>
-  </thead>
-  <tbody id="departure-table">
-    <tr><td colspan="3" class="no-data">Lade Fahrplan...</td></tr>
-  </tbody>
-</table>
-
-<script>
-function zeroPad(num) {
-    return (num < 10 ? '0' : '') + num;
-}
-
-var WOCHENTAGE_KURZ = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-
-var VIA_LW_A = "Sommerfeldstraße – Scherzheim Blume – Helmlingen Ratz – Molkerei – Dorfstraße – Muckenschopf – Memprechtshofen B36";
-var VIA_LW_B = "Sommerfeldstraße";
-var VIA_LW_C = "Sommerfeldstraße – Grauelsbaum Salmen – Birkenweiher – Scherzheim Blume – Helmlingen Ratz – Molkerei – Dorfstraße – Muckenschopf – Memprechtshofen B36";
-var VIA_LW_D = "Sommerfeldstraße – Grauelsbaum Salmen – Birkenweiher – Scherzheim Blume – Helmlingen Ratz – Molkerei – Dorfstraße – Muckenschopf";
-var VIA_LW_E = "Sommerfeldstraße – Scherzheim Blume – Helmlingen Ratz – Molkerei – Dorfstraße – Muckenschopf";
-var VIA_LW_F = "Sommerfeldstraße – Grauelsbaum Salmen – Birkenweiher";
-var VIA_LW_G = "Ulm Rathaus – Zinken – Moos Weiherstraße – Balzhofen Kirche – Hauptfeld – Oberweier Alte Schule – Kapellenstraße – Bühl Tankstelle Jäger – Rathaus";
-var VIA_LW_H = "Ulm Rathaus";
-var VIA_LW_I = "Sommerfeldstraße – Grauelsbaum Salmen – Birkenweiher – Scherzheim Blume – Helmlingen Ratz – Dorfstraße – Molkerei – Dorfstraße – Muckenschopf – Memprechtshofen B36 – Freistett Busbahnhof – Seniorenzentrum";
-var VIA_LW_J = "Schule – Sommerfeldstraße – Grauelsbaum Salmen – Birkenweiher – Scherzheim Blume – Schule – Helmlingen Ratz – Muckenschopf";
-var VIA_LW_K = "Sommerfeldstraße – Scherzheim Blume – Helmlingen Ratz – Dorfstraße – Molkerei – Dorfstraße – Muckenschopf – Memprechtshofen B36";
-var VIA_LW_L = "Sommerfeldstraße – Grauelsbaum Salmen – Birkenweiher – Scherzheim Blume – Helmlingen Ratz";
-var VIA_LW_M = "Ulm Rathaus – Schwarzach Bahnhof – Hildmannsfeld Denkmal – Oberbruch Seestraße – Böschstraße – Vimbuch Apotheke – Rathaus – Oberhof – Bühl Industriegebiet – Rheinstraße – Rathaus – Bahnhof / ZOB";
-var VIA_LW_N = "Ulm Rathaus – Schwarzach Bahnhof – Hildmannsfeld Denkmal – Oberbruch Seestraße – Böschstraße – Vimbuch Apotheke – Rathaus – Oberhof – Bühl Industriegebiet – Rheinstraße – Rathaus – Bahnhof / ZOB – Gymnasium";
-var VIA_LW_O = "Ulm Rathaus – Schwarzach Bahnhof – Hauptstraße – Leislingstraße – Greffern Volksbank – Mittelstraße – Stollhofen Krone – Söllingen Kirche – Hügelsheim Grüner Baum – Nord – Iffezheim Einkaufszentrum – Rastatt Merzeau – Stadtpark – Kehler Straße – Kapellenstraße – SchlossGalerie – Bahnhof – Karlsruher Straße – Forum Rastatt – Im Wöhr – Im Steingerüst – Untere Wiesen";
-var VIA_LW_P = "Ulm Rathaus – Schwarzach Bahnhof – Hauptstraße – Leislingstraße – Greffern Volksbank – Mittelstraße – Stollhofen Krone – Söllingen Kirche – Hügelsheim Grüner Baum – Nord – Iffezheim Einkaufszentrum – Rastatt Merzeau – Stadtpark – Kehler Straße – Kapellenstraße – SchlossGalerie";
-var VIA_LW_X = "";
-
-var SCHULFERIEN_BW = [
-    { von: "2026-12-23", bis: "2027-01-09" },
-    { von: "2027-03-25", bis: "2027-03-25" },
-    { von: "2027-03-30", bis: "2027-04-03" },
-    { von: "2027-05-18", bis: "2027-05-29" },
-    { von: "2027-07-29", bis: "2027-09-11" },
-    { von: "2027-11-02", bis: "2027-11-06" },
-    { von: "2027-12-23", bis: "2027-12-31" }
-];
-
-var FEIERTAGE_BW = [
-    "2026-12-25", "2026-12-26", "2027-01-01", "2027-01-06",
-    "2027-03-26", "2027-03-29", "2027-05-01", "2027-05-06",
-    "2027-05-17", "2027-05-27", "2027-10-03", "2027-11-01",
-    "2027-12-25", "2027-12-26"
-];
-
-var timetable = [
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "04:37", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "05:27", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "05:57", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "06:25", tage: "Mo-Fr", sonder: "F2" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "06:57", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "06:59", tage: "Mo-Fr", sonder: "F2" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "07:57", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "08:47", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "09:47", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "10:47", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "11:47", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "12:47", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "13:47", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "14:47", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "15:47", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "16:47", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "17:47", tage: "Mo-Fr" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "18:47", tage: "Mo-Fr" },
-    { line: "268", dest: "Ulm Rathaus", via: VIA_LW_X, time: "19:47", tage: "Mo-Fr" },
-
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_A, time: "04:55", tage: "Mo-Fr" },
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_A, time: "05:30", tage: "Mo-Fr" },
-    { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "05:49", tage: "Mo-Fr" },
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "06:59", tage: "Mo-Fr", sonder: "F1" },
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_A, time: "07:05", tage: "Mo-Fr", sonder: "F2" },
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "08:09", tage: "Mo-Fr" },
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "09:09", tage: "Mo-Fr" },
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "10:09", tage: "Mo-Fr" },
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "11:09", tage: "Mo-Fr" },
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "12:09", tage: "Mo-Fr" },
-    { line: "268", dest: "Muckenschopf", via: VIA_LW_D, time: "12:49", tage: "Mo-Fr", sonder: "F2" },
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "13:09", tage: "Mo-Fr" },
-    { line: "268", dest: "Muckenschopf", via: VIA_LW_E, time: "13:37", tage: "Mo-Fr", sonder: "F2" },
-    { line: "268", dest: "Muckenschopf", via: VIA_LW_D, time: "13:39", tage: "Mo-Fr", sonder: "F2" },
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "14:09", tage: "Mo-Fr" },
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "15:09", tage: "Mo-Fr" },
-    { line: "268", dest: "Muckenschopf", via: VIA_LW_D, time: "15:49", tage: "Mo-Fr", sonder: "F2" },
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "16:09", tage: "Mo-Fr" },
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "17:09", tage: "Mo-Fr" },
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "18:09", tage: "Mo-Fr" },
-    { line: "268", dest: "Freistett Busbahnhof", via: VIA_LW_C, time: "19:09", tage: "Mo-Fr" },
-    { line: "268", dest: "Scherzheim Blume", via: VIA_LW_F, time: "20:09", tage: "Mo-Fr" },
-
-    { line: "268s", dest: "Rheinbischofsheim Gymnasium", via: VIA_LW_I, time: "07:06", tage: "Mo-Fr", sonder: "F3" },
-    { line: "268s", dest: "Rheinbischofsheim Gymnasium", via: VIA_LW_I, time: "07:41", tage: "Mo-Fr", sonder: "F3" },
-    { line: "268s", dest: "Muckenschopf Abzw. Eichwaldstr.", via: VIA_LW_J, time: "11:53", tage: "Mo-Fr", sonder: "F3" },
-    { line: "268s", dest: "Freistett Busbahnhof", via: VIA_LW_K, time: "12:43", tage: "Mo-Fr", sonder: "F3" },
-    { line: "268s", dest: "Muckenschopf", via: VIA_LW_L, time: "12:52", tage: "Mo-Fr", sonder: "F3" },
-    { line: "268s", dest: "Lichtenau Sommerfeldstraße", via: VIA_LW_X, time: "13:52", tage: "Mo-Fr", sonder: "F3" },
-
-    { line: "268s", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "06:53", tage: "Mo-Fr", sonder: "F3" },
-    { line: "268s", dest: "Bühl Gymnasium", via: VIA_LW_M, time: "06:55", tage: "Mo-Fr", sonder: "F3" },
-    { line: "268s", dest: "Kappelwindeck Bachschlosschule", via: VIA_LW_N, time: "06:57", tage: "Mo-Fr", sonder: "F3" },
-    { line: "268s", dest: "Bühl Gymnasium", via: VIA_LW_M, time: "07:35", tage: "Mo-Fr", sonder: "F3" },
-    { line: "268s", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "12:52", tage: "Mo-Fr", sonder: "F3" },
-    { line: "268s", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "13:42", tage: "Mo-Fr", sonder: "F3" },
-    { line: "268s", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "14:07", tage: "Mo-Fr", sonder: "F3_DI" },
-    { line: "268s", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "16:02", tage: "Mo-Fr", sonder: "F3" },
-    { line: "268s", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "17:07", tage: "Mo-Fr", sonder: "F3" },
-
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "05:36", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "06:43", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "07:06", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "08:06", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "09:06", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "10:06", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "11:06", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "12:06", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "13:06", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "14:06", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "15:06", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "16:06", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "17:06", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "18:06", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "19:06", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "20:06", tage: "Mo-Fr" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "21:06", tage: "Mo-Fr" },
-
-    { line: "230", dest: "Rastatt Kaufland", via: VIA_LW_O, time: "04:46", tage: "Mo-Fr" },
-    { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "06:06", tage: "Mo-Fr" },
-    { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "06:56", tage: "Mo-Fr" },
-    { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "07:51", tage: "Mo-Fr" },
-    { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "08:51", tage: "Mo-Fr" },
-    { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "09:51", tage: "Mo-Fr" },
-    { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "10:51", tage: "Mo-Fr" },
-    { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "11:51", tage: "Mo-Fr" },
-    { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "12:51", tage: "Mo-Fr" },
-    { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "13:51", tage: "Mo-Fr" },
-    { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "14:51", tage: "Mo-Fr" },
-    { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "15:51", tage: "Mo-Fr" },
-    { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "16:51", tage: "Mo-Fr" },
-    { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "17:51", tage: "Mo-Fr" },
-    { line: "230", dest: "Rastatt Bahnhof", via: VIA_LW_P, time: "18:51", tage: "Mo-Fr" },
-
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "06:57", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "07:57", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "08:47", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "09:47", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "10:47", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "11:47", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "12:47", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "13:47", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "14:47", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "15:47", tage: "Sa" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "16:47", tage: "Sa", sonder: "F3" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "17:47", tage: "Sa", sonder: "F3" },
-    { line: "268", dest: "Bühl Bahnhof / ZOB", via: VIA_LW_G, time: "18:47", tage: "Sa", sonder: "F3" },
-
-    { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "08:09", tage: "Sa" },
-    { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "09:09", tage: "Sa" },
-    { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "10:09", tage: "Sa" },
-    { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "11:09", tage: "Sa" },
-    { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "12:09", tage: "Sa" },
-    { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "13:09", tage: "Sa" },
-    { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "14:09", tage: "Sa" },
-    { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "15:09", tage: "Sa" },
-    { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "16:09", tage: "Sa" },
-    { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "17:09", tage: "Sa" },
-    { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "18:09", tage: "Sa", sonder: "F3" },
-    { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "19:09", tage: "Sa", sonder: "F3" },
-    { line: "268", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "20:09", tage: "Sa", sonder: "F3" },
-
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "07:36", tage: "Sa" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "08:36", tage: "Sa" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "09:36", tage: "Sa" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "10:36", tage: "Sa" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "11:36", tage: "Sa" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "12:36", tage: "Sa" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "13:36", tage: "Sa" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "14:36", tage: "Sa" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "15:36", tage: "Sa" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "16:36", tage: "Sa" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "17:36", tage: "Sa", sonder: "F3" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "18:36", tage: "Sa", sonder: "F3" },
-    { line: "230", dest: "Lichtenau Gewerbegebiet", via: VIA_LW_B, time: "19:36", tage: "Sa", sonder: "F3" },
-
-    { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "07:21", tage: "Sa" },
-    { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "08:21", tage: "Sa" },
-    { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "09:21", tage: "Sa" },
-    { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "10:21", tage: "Sa" },
-    { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "11:21", tage: "Sa" },
-    { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "12:21", tage: "Sa" },
-    { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "13:21", tage: "Sa" },
-    { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "14:21", tage: "Sa" },
-    { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "15:21", tage: "Sa" },
-    { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "16:21", tage: "Sa" },
-    { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "17:21", tage: "Sa", sonder: "F3" },
-    { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "18:21", tage: "Sa", sonder: "F3" },
-    { line: "230", dest: "Schwarzach Bahnhof", via: VIA_LW_H, time: "19:21", tage: "Sa", sonder: "F3" }
-];
-
-function cleanVia(viaString, destString) {
-    if (!viaString) return "";
-    var stops = viaString.split(" – ");
-    if (stops.length > 1 && stops[stops.length - 1].trim() === destString.trim()) {
-        stops.pop();
-    }
-    return stops.join(" – ");
-}
-
-function setupViaMarquee() {
-    var viaContainers = document.querySelectorAll("#departure-table .via[data-full-via]");
-    var scrollSpeedPxPerSec = 45;
-
-    viaContainers.forEach(function (el) {
-        var fullVia = el.getAttribute("data-full-via");
-        var text = "über " + fullVia;
-
-        el.innerHTML = '<span class="via-track"><span class="via-item">' + escapeHtml(text) + '</span></span>';
-        var track = el.querySelector(".via-track");
-        var item = el.querySelector(".via-item");
-
-        item.style.paddingRight = "0px";
-        var textWidth = item.scrollWidth;
-        var containerWidth = el.clientWidth;
-
-        if (containerWidth > 0 && textWidth > containerWidth) {
-            item.style.paddingRight = "60px";
-            var singleLoopWidth = item.offsetWidth;
-            var durationSec = Math.max(6, singleLoopWidth / scrollSpeedPxPerSec);
-
-            track.innerHTML =
-                '<span class="via-item">' + escapeHtml(text) + '</span>' +
-                '<span class="via-item" aria-hidden="true">' + escapeHtml(text) + '</span>';
-            track.style.setProperty("--marquee-duration", durationSec.toFixed(2) + "s");
-            track.classList.add("is-scrolling");
-        }
-    });
-}
-
-var lastRenderedSignature = "";
-var resizeTimer = null;
-
-function formatIsoDate(now) {
-    return now.getFullYear() + "-" + zeroPad(now.getMonth() + 1) + "-" + zeroPad(now.getDate());
-}
-
-function formatMonthDay(now) {
-    return zeroPad(now.getMonth() + 1) + "-" + zeroPad(now.getDate());
-}
-
-function isHeiligabendOderSilvester(now) {
-    var mmdd = formatMonthDay(now);
-    return mmdd === "12-24" || mmdd === "12-31";
-}
-
-function formatHeaderDate(now) {
-    var wochentag = WOCHENTAGE_KURZ[now.getDay()];
-    var datum = zeroPad(now.getDate()) + "." + zeroPad(now.getMonth() + 1) + "." + now.getFullYear();
-    return wochentag + ", " + datum;
-}
-
-function isFeiertagBW(now) {
-    return FEIERTAGE_BW.indexOf(formatIsoDate(now)) !== -1;
-}
-
-function isFerienBW(now) {
-    var isoDate = formatIsoDate(now);
-    for (var i = 0; i < SCHULFERIEN_BW.length; i++) {
-        var range = SCHULFERIEN_BW[i];
-        if (isoDate >= range.von && isoDate <= range.bis) {
-            return true;
-        }
-    }
-    return false;
-}
-
-function isSchulfrei(now) {
-    return isFerienBW(now) || isFeiertagBW(now);
-}
-
-function getCurrentTagGroup(now) {
-    var dayOfWeek = now.getDay();
-    if (dayOfWeek === 0 || isFeiertagBW(now)) return "So";
-    if (dayOfWeek === 6 || isHeiligabendOderSilvester(now)) return "Sa";
-    return "Mo-Fr";
-}
-
-function isSilvesterOderHeiligabendFahrt(entry, now) {
-    if (!isHeiligabendOderSilvester(now)) return false;
-    // Samstagsfahrten (inkl. F3-Spätfahrten) am 24.12. und 31.12. zulassen
-    return entry.tage === "Sa" && (entry.sonder === "F3");
-}
-
-function isEntryActiveToday(entry, now) {
-    if (!entry.sonder) return true;
-    var isSonderTag = isHeiligabendOderSilvester(now);
-    var schulfrei = isSchulfrei(now);
-
-    if (isSilvesterOderHeiligabendFahrt(entry, now)) return true;
-
-    if (entry.sonder === "F1") return schulfrei;
-    if (entry.sonder === "F2") return !schulfrei;
-    if (entry.sonder === "F3") return !isSonderTag && !schulfrei;
-    if (entry.sonder === "F3_DI") return (now.getDay() === 2) && !isSonderTag && !schulfrei;
-    return true;
-}
-
-function escapeHtml(text) {
-    return String(text)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-}
-
-function lineBadgeClass(line) {
-    if (line === "230") return "line-badge line-230";
-    if (line === "268s") return "line-badge line-268s";
-    return "line-badge";
-}
-
 function updateMonitor() {
     var now = new Date();
 
-    document.getElementById('clock').textContent =
-        zeroPad(now.getHours()) + ":" + zeroPad(now.getMinutes()) + ":" + zeroPad(now.getSeconds());
-    document.getElementById('date-display').textContent = formatHeaderDate(now);
-
-    var currentTagGroup = getCurrentTagGroup(now);
-    var currentMinutesFromMidnight = (now.getHours() * 60) + now.getMinutes();
-
-    var upcoming = [];
-    for (var i = 0; i < timetable.length; i++) {
-        var entry = timetable[i];
-        if (entry.tage === currentTagGroup && isEntryActiveToday(entry, now)) {
-            var parts = entry.time.split(":");
-            var entryMinutes = (parseInt(parts[0], 10) * 60) + parseInt(parts[1], 10);
-
-            if (entryMinutes >= currentMinutesFromMidnight) {
-                var diff = entryMinutes - currentMinutesFromMidnight;
-                var displayCountdown = "";
-                var displayAbsolute = entry.time + " Uhr";
-                var isSoon = false;
-
-                if (diff > 30) {
-                    displayCountdown = entry.time + " Uhr";
-                    displayAbsolute = "";
-                } else if (diff === 0) {
-                    displayCountdown = "sofort";
-                    isSoon = true;
-                } else {
-                    displayCountdown = "in " + diff + " Min";
-                    isSoon = diff <= 5;
-                }
-
-                upcoming.push({
-                    line: entry.line,
-                    dest: entry.dest,
-                    via: cleanVia(entry.via, entry.dest),
-                    displayTime: displayCountdown,
-                    absoluteTime: displayAbsolute,
-                    isSoon: isSoon,
-                    rawMinutes: entryMinutes
-                });
-            }
-        }
+    var clockEl = document.getElementById('clock');
+    var dateEl = document.getElementById('date-display');
+    if (clockEl) {
+        clockEl.textContent =
+            zeroPad(now.getHours()) + ":" + zeroPad(now.getMinutes()) + ":" + zeroPad(now.getSeconds());
+    }
+    if (dateEl) {
+        dateEl.textContent = formatHeaderDate(now);
     }
 
-    upcoming.sort(function(a, b) { return a.rawMinutes - b.rawMinutes; });
+    try {
+        var currentTagGroup = getCurrentTagGroup(now);
+        var currentMinutesFromMidnight = (now.getHours() * 60) + now.getMinutes();
 
-    var nextDepartures = upcoming.slice(0, 15);
-    var signature = JSON.stringify(nextDepartures);
+        var upcoming = [];
+        for (var i = 0; i < timetable.length; i++) {
+            var entry = timetable[i];
+            if (entry.tage === currentTagGroup && isEntryActiveToday(entry, now)) {
+                var parts = entry.time.split(":");
+                var entryMinutes = (parseInt(parts[0], 10) * 60) + parseInt(parts[1], 10);
 
-    if (signature !== lastRenderedSignature) {
-        lastRenderedSignature = signature;
-        var tbody = document.getElementById('departure-table');
-        tbody.innerHTML = '';
+                if (entryMinutes >= currentMinutesFromMidnight) {
+                    var diff = entryMinutes - currentMinutesFromMidnight;
+                    var displayCountdown = "";
+                    var displayAbsolute = entry.time + " Uhr";
+                    var isSoon = false;
 
-        if (nextDepartures.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="3" class="no-data">Heute keine weiteren Abfahrten. Bitte nutzen Sie das Anruf-Linien-Taxi (ALT). Alle Infos unter kvv.de oder in der KVV.mobil App.</td></tr>';
-        } else {
-            for (var j = 0; j < nextDepartures.length; j++) {
-                var dep = nextDepartures[j];
-                var viaHtml = dep.via
-                    ? '<div class="via" data-full-via="' + escapeHtml(dep.via) + '"></div>'
-                    : '';
-                var absoluteHtml = dep.absoluteTime
-                    ? '<div class="time-absolute">' + escapeHtml(dep.absoluteTime) + '</div>'
-                    : '';
-                var countdown
+                    if (diff > 30) {
+                        displayCountdown = entry.time + " Uhr";
+                        displayAbsolute = "";
+                    } else if (diff === 0) {
+                        displayCountdown = "sofort";
+                        isSoon = true;
+                    } else {
+                        displayCountdown = "in " + diff + " Min";
+                        isSoon = diff <= 5;
+                    }
+
+                    upcoming.push({
+                        line: entry.line,
+                        dest: entry.dest,
+                        via: cleanVia(entry.via, entry.dest),
+                        displayTime: displayCountdown,
+                        absoluteTime: displayAbsolute,
+                        isSoon: isSoon,
+                        rawMinutes: entryMinutes
+                    });
+                }
+            }
+        }
+
+        upcoming.sort(function(a, b) { return a.rawMinutes - b.rawMinutes; });
+
+        var nextDepartures = upcoming.slice(0, 15);
+        var signature = JSON.stringify(nextDepartures);
+
+        if (signature !== lastRenderedSignature) {
+            lastRenderedSignature = signature;
+            var tbody = document.getElementById('departure-table');
+            tbody.innerHTML = '';
+
+            if (nextDepartures.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="no-data">Heute keine weiteren Abfahrten. Bitte nutzen Sie das Anruf-Linien-Taxi (ALT). Alle Infos unter kvv.de oder in der KVV.mobil App.</td></tr>';
+            } else {
+                for (var j = 0; j < nextDepartures.length; j++) {
+                    var dep = nextDepartures[j];
+                    var viaHtml = dep.via
+                        ? '<div class="via" data-full-via="' + escapeHtml(dep.via) + '"></div>'
+                        : '';
+                    var absoluteHtml = dep.absoluteTime
+                        ? '<div class="time-absolute">' + escapeHtml(dep.absoluteTime) + '</div>'
+                        : '';
+                    var countdownClass = dep.isSoon ? 'countdown is-soon' : 'countdown';
+
+                    tbody.innerHTML += '<tr>' +
+                        '<td><span class="' + lineBadgeClass(dep.line) + '">' + escapeHtml(dep.line) + '</span></td>' +
+                        '<td><div class="destination">' + escapeHtml(dep.dest) + '</div>' + viaHtml + '</td>' +
+                        '<td><div class="' + countdownClass + '">' + escapeHtml(dep.displayTime) + '</div>' + absoluteHtml + '</td>' +
+                        '</tr>';
+                }
+                setupViaMarquee();
+            }
+        }
+    } catch (err) {
+        var tbodyErr = document.getElementById('departure-table');
+        if (tbodyErr) {
+            tbodyErr.innerHTML = '<tr><td colspan="3" class="no-data">Fahrplanfehler: ' + escapeHtml(err && err.message ? err.message : err) + '</td></tr>';
+        }
+    }
+}
